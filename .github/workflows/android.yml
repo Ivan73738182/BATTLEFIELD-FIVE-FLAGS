@@ -32,22 +32,21 @@ jobs:
           mkdir -p build
           godot --headless --export-debug "Android" build/battlefield-five-flags-debug.apk
 
-      - name: Release keystore from secrets (только если секреты заданы)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Export release APK (только если заданы секреты)
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          if [ -z "$KS_B64" ]; then
+            echo "Секреты подписи не заданы, release-сборка пропущена"
+            exit 0
+          fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KS_ALIAS" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
-
-      - name: Export release APK (только если секреты заданы)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-        run: |
           mkdir -p build
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_ALIAS" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS" \
           godot --headless --export-release "Android" build/battlefield-five-flags-release.apk
 
       - name: Upload APK
