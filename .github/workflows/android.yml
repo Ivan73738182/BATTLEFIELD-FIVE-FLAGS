@@ -63,21 +63,30 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Подбор версии Android API под установленный SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/lib/android-sdk}"
+          echo "--- platforms:"
+          ls "$SDK_ROOT/platforms" || true
+          T=$(ls "$SDK_ROOT/platforms" 2>/dev/null | sed -n 's/^android-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
+          if [ -z "$T" ]; then
+            echo "В $SDK_ROOT/platforms нет ни одной платформы Android"
+            exit 1
+          fi
+          M=24
+          if [ "$T" -lt 24 ]; then M="$T"; fi
+          echo "Выбран target SDK: $T, min SDK: $M"
+          sed -i "s/^gradle_build\/target_sdk=.*/gradle_build\/target_sdk=\"$T\"/; s/^gradle_build\/min_sdk=.*/gradle_build\/min_sdk=\"$M\"/" export_presets.cfg
+          grep -n "_sdk=" export_presets.cfg
+
       - name: Диагностика перед экспортом
         run: |
           echo "--- editor settings:"
           cat "$HOME/.config/godot/editor_settings-4.3.tres" || true
-          echo "--- env: HOME=$HOME ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
           echo "--- build-tools:"
           ls "${ANDROID_HOME:-/nonexistent}/build-tools" || true
-          echo "--- zipalign / apksigner:"
-          find "${ANDROID_HOME:-/nonexistent}" -name zipalign -o -name apksigner 2>/dev/null | head -n 10 || true
-          echo "--- templates:"
-          ls "$HOME/.local/share/godot/export_templates/4.3.stable" || true
-          echo "--- keystore:"
-          ls -l "$HOME/.android" || true
-          echo "--- java:"
-          command -v java && java -version 2>&1 | head -n 2 || true
+          echo "--- keystore check:"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>&1 | head -n 5 || true
 
       - name: Export debug APK
         run: |
