@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://scripts/characters/soldier_ai.gd" id="2_ai"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.8
+
+[node name="YellowSoldier" type="CharacterBody3D"]
+script = ExtResource("1_base")
+team = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="AI" type="Node" parent="."]
+script = ExtResource("2_ai")
