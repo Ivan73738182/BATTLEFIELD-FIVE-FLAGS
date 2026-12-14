@@ -63,10 +63,29 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Диагностика перед экспортом
+        run: |
+          echo "--- editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.3.tres" || true
+          echo "--- env: HOME=$HOME ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          echo "--- build-tools:"
+          ls "${ANDROID_HOME:-/nonexistent}/build-tools" || true
+          echo "--- zipalign / apksigner:"
+          find "${ANDROID_HOME:-/nonexistent}" -name zipalign -o -name apksigner 2>/dev/null | head -n 10 || true
+          echo "--- templates:"
+          ls "$HOME/.local/share/godot/export_templates/4.3.stable" || true
+          echo "--- keystore:"
+          ls -l "$HOME/.android" || true
+          echo "--- java:"
+          command -v java && java -version 2>&1 | head -n 2 || true
+
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --export-debug "Android" build/battlefield-five-flags-debug.apk
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --verbose --export-debug "Android" build/battlefield-five-flags-debug.apk
 
       - name: Export release APK (только если заданы секреты)
         env:
